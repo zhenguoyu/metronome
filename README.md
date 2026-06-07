@@ -1,16 +1,23 @@
-# metronome
+# 古筝节拍器 MVP
 
-A new Flutter project.
+古筝学习者专用的手机节拍器应用，基于 Flutter 开发。
 
-## Getting Started
+## 技术栈
 
-This project is a starting point for a Flutter application.
+- Flutter
+- flutter_riverpod (状态管理)
+- soundpool (音频播放)
+- wakelock_plus (屏幕常亮)
 
-A few resources to get you started if this is your first Flutter project:
+## 开发
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```bash
+flutter pub get
+flutter run
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## 测试
+
+```bash
+flutter test
+```

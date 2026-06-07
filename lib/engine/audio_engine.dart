@@ -1,0 +1,60 @@
+import 'package:flutter/services.dart';
+import 'package:soundpool/soundpool.dart';
+import 'package:metronome/models/beat_accent.dart';
+
+/// 音频引擎 — 封装 Soundpool 的音色播放
+///
+/// 职责：
+/// - 预加载强拍/弱拍/次强拍 WAV 到内存
+/// - 根据 BeatAccent 触发对应音色
+/// - 音量分级管理
+class AudioEngine {
+  Soundpool? _pool;
+  bool _initialized = false;
+
+  final Map<BeatAccent, int> _soundIds = {};
+
+  bool get isInitialized => _initialized;
+
+  /// 初始化引擎：创建 Soundpool 实例并预加载所有音色
+  Future<void> init() async {
+    if (_initialized) return;
+    _pool = Soundpool.fromOptions(options: SoundpoolOptions());
+    try {
+      _soundIds[BeatAccent.strong] = await _pool!.load(
+        await rootBundle.load('assets/sounds/strong_tick.wav'),
+      );
+      _soundIds[BeatAccent.weak] = await _pool!.load(
+        await rootBundle.load('assets/sounds/weak_tick.wav'),
+      );
+      _soundIds[BeatAccent.subStrong] = await _pool!.load(
+        await rootBundle.load('assets/sounds/sub_strong_tick.wav'),
+      );
+      _initialized = true;
+    } catch (e) {
+      _initialized = false;
+      // 音频加载失败不抛异常，允许静音模式继续
+    }
+  }
+
+  /// 播放一次拍点音（非阻塞）
+  void playTick(BeatAccent accent, {double volume = 1.0}) {
+    if (!_initialized || _pool == null) return;
+    final soundId = _soundIds[accent];
+    if (soundId != null) {
+      _pool!.play(soundId).then((streamId) {
+        if (streamId > 0) {
+          _pool!.setVolume(streamId: streamId, volume: volume);
+        }
+      });
+    }
+  }
+
+  /// 释放所有资源
+  void dispose() {
+    _pool?.release();
+    _pool = null;
+    _initialized = false;
+    _soundIds.clear();
+  }
+}

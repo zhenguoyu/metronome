@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:metronome/engine/audio_engine.dart';
 import 'package:metronome/engine/beat_engine.dart';
-import 'package:metronome/models/beat_accent.dart';
 import 'package:metronome/models/engine_status.dart';
 import 'package:metronome/models/time_signature.dart';
 import 'package:metronome/state/metronome_notifier.dart';

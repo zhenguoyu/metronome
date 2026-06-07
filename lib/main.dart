@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:metronome/app.dart';
+import 'package:metronome/engine/audio_engine.dart';
 
 void main() {
-  runApp(const MetronomeApp());
-}
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]);
 
-class MetronomeApp extends StatelessWidget {
-  const MetronomeApp({super.key});
+  // Pre-init audio engine
+  final audioEngine = AudioEngine();
+  audioEngine.init();
 
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: '古筝节拍器',
-      debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        body: Center(
-          child: Text('古筝节拍器 MVP'),
-        ),
-      ),
-    );
-  }
+  runApp(
+    const ProviderScope(
+      child: MetronomeApp(),
+    ),
+  );
 }

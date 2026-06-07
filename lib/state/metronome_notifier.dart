@@ -1,11 +1,29 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:metronome/engine/audio_engine.dart';
 import 'package:metronome/engine/beat_engine.dart';
+import 'package:metronome/engine/tick_scheduler.dart';
 import 'package:metronome/models/beat_accent.dart';
 import 'package:metronome/models/engine_status.dart';
 import 'package:metronome/models/metronome_config.dart';
 import 'package:metronome/models/time_signature.dart';
 import 'package:metronome/state/metronome_state.dart';
+
+final audioEngineProvider = Provider<AudioEngine>((ref) {
+  final engine = AudioEngine();
+  ref.onDispose(() => engine.dispose());
+  return engine;
+});
+
+final beatEngineProvider = Provider<BeatEngine>((ref) {
+  return BeatEngine(scheduler: RealTickScheduler());
+});
+
+final metronomeProvider =
+    StateNotifierProvider<MetronomeNotifier, MetronomeState>((ref) {
+  final beatEngine = ref.watch(beatEngineProvider);
+  final audioEngine = ref.watch(audioEngineProvider);
+  return MetronomeNotifier(beatEngine, audioEngine);
+});
 
 /// 节拍器状态管理 — 核心逻辑中枢
 ///

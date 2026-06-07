@@ -1,0 +1,22 @@
+# Superpowers brainstorming & dev artifacts
+.superpowers/
+
+# Flutter
+build/
+.dart_tool/
+*.iml
+.idea/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+*.swp
+*.swo

@@ -43,8 +43,12 @@ void main() {
 
     test('presets contains all common time signatures', () {
       expect(TimeSignature.presets.length, 4);
-      expect(TimeSignature.presets.contains(TimeSignature.common24), true);
-      expect(TimeSignature.presets.contains(TimeSignature.common44), true);
+      expect(TimeSignature.presets, containsAll([
+        TimeSignature.common24,
+        TimeSignature.common34,
+        TimeSignature.common44,
+        TimeSignature.common68,
+      ]));
     });
 
     test('displayName returns correct format', () {
@@ -62,6 +66,26 @@ void main() {
       final b = TimeSignature.common44;
       expect(a, equals(b));
       expect(a, isNot(equals(TimeSignature.common24)));
+    });
+
+    test('equals returns false when accents differ even if numerator/denominator match', () {
+      final ts1 = TimeSignature(
+        numerator: 4, denominator: 4,
+        accents: [BeatAccent.strong, BeatAccent.weak, BeatAccent.subStrong, BeatAccent.weak],
+      );
+      final ts2 = TimeSignature(
+        numerator: 4, denominator: 4,
+        accents: [BeatAccent.strong, BeatAccent.weak, BeatAccent.weak, BeatAccent.weak],
+      );
+      expect(ts1, isNot(equals(ts2)));
+    });
+
+    test('chineseName returns displayName for non-standard signatures', () {
+      final ts = TimeSignature(
+        numerator: 7, denominator: 8,
+        accents: List.filled(7, BeatAccent.strong),
+      );
+      expect(ts.chineseName, '7/8');
     });
   });
 }

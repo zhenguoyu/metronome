@@ -1,5 +1,5 @@
-import 'beat_accent.dart';
-import 'time_signature.dart';
+import 'package:metronome/models/beat_accent.dart';
+import 'package:metronome/models/time_signature.dart';
 
 /// 节拍器配置（用户设定，不随播放变化）
 class MetronomeConfig {

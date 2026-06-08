@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="metronome"
+        android:label="七七的节拍器"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -9,6 +9,6 @@ void main() {
         child: MetronomeApp(),
       ),
     );
-    expect(find.text('节拍器'), findsOneWidget);
+    expect(find.text('七七的节拍器'), findsOneWidget);
   });
 }

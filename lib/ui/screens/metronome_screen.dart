@@ -16,7 +16,7 @@ class MetronomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('节拍器'),
+        title: const Text('七七的节拍器'),
         centerTitle: true,
         actions: [
           IconButton(

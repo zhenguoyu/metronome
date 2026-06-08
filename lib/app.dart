@@ -7,7 +7,7 @@ class MetronomeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '古筝节拍器',
+      title: '七七的节拍器',
       debugShowCheckedModeBanner: false,
       theme: _buildTheme(),
       home: const MetronomeScreen(),

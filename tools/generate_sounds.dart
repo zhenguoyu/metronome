@@ -2,16 +2,12 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-/// 生成一个高响度打击音
+/// 生成清脆打击音 — 纯正弦 + 瞬态噪声 + 极快衰减
 ///
-/// 核心技术：
-///   - 软削波方波（丰富谐波）替代纯正弦波 → 感知响度 2-3x
-///   - 三层频率叠加（高音咔嗒 + 中音体感 + 低音垫底）
-///   - 两段式包络（快攻 → 平台保持 → 缓释）→ 最大化 RMS 能量
-///   - 输出硬限幅 → 100% 峰值利用率
+/// 设计目标：干脆利落、清晰可辨、满幅响度
 void writeClick(String path, {
   required double freq,
-  double durationSec = 0.065,
+  double durationSec = 0.022,
   double peakAmp = 1.0,
 }) {
   const sampleRate = 44100;
@@ -21,50 +17,23 @@ void writeClick(String path, {
 
   for (int i = 0; i < numSamples; i++) {
     final t = i / sampleRate;
-    final progress = (t / durationSec).clamp(0.0, 1.0);
+    final progress = t / durationSec;
 
-    // ── 两段式包络：最大化 RMS ──
-    // 0-10% : 快攻 (0→1)
-    // 10-50%: 平台保持 (1→0.8 缓降)
-    // 50-100%: 释放 (指数衰减)
-    final envelope = progress < 0.10
-        ? progress / 0.10                           // 快攻
-        : progress < 0.50
-            ? 1.0 - 0.2 * ((progress - 0.10) / 0.40) // 平台缓降
-            : (0.8 * exp(-4.0 * (progress - 0.50))); // 释放
+    // 极快衰减 — 95% 能量集中在前 10ms，清脆干脆
+    final envelope = exp(-12.0 * progress);
 
-    // ── 三层频率叠加 ──
-    final phase = 2 * pi * t;
+    // 纯正弦波，干净无失真
+    final phase = 2 * pi * freq * t;
+    final tone = sin(phase);
 
-    // 层1: 高频咔嗒（主频 + 2倍频）
-    final click = sin(phase * freq) * 0.55 +
-                  sin(phase * freq * 2.0) * 0.25;
+    // 极短噪声瞬态 (仅前 5%) — 模拟打击"咔"声
+    final noiseAmt = (1.0 - progress / 0.05).clamp(0.0, 1.0);
+    final noise = (rng.nextDouble() - 0.5) * 2.0 * noiseAmt * 0.25;
 
-    // 层2: 中频体感（主频的 0.4x），仅前半段活跃
-    final midFreq = freq * 0.4;
-    final midEnv = (1.0 - progress / 0.50).clamp(0.0, 1.0);
-    final mid = sin(phase * midFreq) * 0.35 * midEnv;
-
-    // 层3: 低频敲击感（150-250Hz），快速衰减
-    final lowFreq = 180 + (freq * 0.08);
-    final lowEnv = exp(-12.0 * progress);
-    final low = sin(phase * lowFreq) * 0.40 * lowEnv;
-
-    // ── 软削波：丰富谐波，显著提升感知响度 ──
-    final raw = click + mid + low;
-    // 软削波 (tanh 替代): x/(1+|x|)，产生丰富谐波
-    final x = raw * 2.5;
-    final saturated = x / (1.0 + x.abs());
-
-    // ── 噪声瞬态（开头 8% 时长）—— 模拟打击乐器起始 ──
-    final noiseAmt = (1.0 - progress / 0.08).clamp(0.0, 1.0);
-    final noise = (rng.nextDouble() - 0.5) * 2.0 * noiseAmt * 0.20;
-
-    final sample = (saturated + noise) * envelope * peakAmp;
+    final sample = (tone + noise) * envelope * peakAmp;
     data[i] = (sample * 32767).clamp(-32767, 32767).round();
   }
 
-  // ── 写入 WAV ──
   final bytes = ByteData(44 + numSamples * 2);
   bytes.setUint8(0, 0x52); bytes.setUint8(1, 0x49);
   bytes.setUint8(2, 0x46); bytes.setUint8(3, 0x46);
@@ -90,14 +59,17 @@ void writeClick(String path, {
 }
 
 void main() {
+  // 强拍"嘀" — 高频、清脆、满幅
   writeClick('assets/sounds/strong_tick.wav',
-    freq: 1200, durationSec: 0.065, peakAmp: 1.0,
+    freq: 1500, durationSec: 0.022, peakAmp: 1.0,
   );
+  // 弱拍"嗒" — 稍低、柔和
   writeClick('assets/sounds/weak_tick.wav',
-    freq: 800, durationSec: 0.065, peakAmp: 0.55,
+    freq: 900, durationSec: 0.022, peakAmp: 0.50,
   );
+  // 次强拍
   writeClick('assets/sounds/sub_strong_tick.wav',
-    freq: 1000, durationSec: 0.065, peakAmp: 0.75,
+    freq: 1200, durationSec: 0.022, peakAmp: 0.72,
   );
-  print('Done: high-volume clicks generated');
+  print('Done: crisp, clean clicks at 100% amplitude');
 }

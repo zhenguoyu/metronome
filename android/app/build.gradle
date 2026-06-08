@@ -24,8 +24,9 @@ if (flutterVersionName == null) {
 
 android {
     namespace "com.guzheng.metronome.metronome"
-    compileSdk flutter.compileSdkVersion
-    ndkVersion flutter.ndkVersion
+    compileSdk 34
+    buildToolsVersion "36.1.0"
+    ndkVersion "25.1.8937393"
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8

@@ -35,6 +35,9 @@ class MetronomeNotifier extends StateNotifier<MetronomeState> {
   MetronomeNotifier(this._beatEngine, this._audioEngine)
       : super(MetronomeState(config: MetronomeConfig())) {
     _beatEngine.onTick = _onTick;
+    _beatEngine.onDriftReport = (actualMs, driftMs) {
+      state = state.copyWith(driftMs: driftMs);
+    };
   }
 
   void _onTick(int beatIndex, BeatAccent accent) {

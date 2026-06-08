@@ -1,10 +1,13 @@
 import 'package:metronome/models/beat_accent.dart';
 import 'package:metronome/models/engine_status.dart';
 import 'package:metronome/models/time_signature.dart';
-import 'package:metronome/engine/tick_scheduler.dart';
+import 'package:metronome/engine/tick_scheduler.dart' show TickScheduler, RealTickScheduler;
 
 /// 节拍引擎回调：当前拍索引、该拍的强弱属性
 typedef TickCallback = void Function(int beatIndex, BeatAccent accent);
+
+/// 精度回调：实际间隔(ms)、漂移偏差(ms)
+typedef DriftCallback = void Function(double actualIntervalMs, double driftMs);
 
 /// 节拍引擎 — 高精度节拍时序调度核心
 ///
@@ -35,12 +38,18 @@ class BeatEngine {
   TimeSignature get signature => _signature;
 
   TickCallback? onTick;
+  DriftCallback? onDriftReport;
 
   /// 启动节拍
   void start() {
     _currentBeat = 0;
     _status = EngineStatus.running;
     _scheduleNext();
+    // 只在 RealTickScheduler 上绑定定时回调
+    if (_scheduler is RealTickScheduler) {
+      (_scheduler as RealTickScheduler).onTiming =
+          (actualMs, driftMs) => onDriftReport?.call(actualMs, driftMs);
+    }
   }
 
   /// 暂停（保留位置）

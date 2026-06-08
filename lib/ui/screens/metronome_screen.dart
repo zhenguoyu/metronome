@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:metronome/models/engine_status.dart';
 import 'package:metronome/ui/widgets/beat_circle.dart';
 import 'package:metronome/ui/widgets/beat_indicator.dart';
 import 'package:metronome/ui/widgets/bpm_display.dart';
@@ -43,6 +44,8 @@ class MetronomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             const BeatIndicator(),
+            const SizedBox(height: 4),
+            const _DriftDisplay(),
             const ControlButtons(),
           ],
         ),
@@ -54,6 +57,42 @@ class MetronomeScreen extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       builder: (context) => _SettingsSheet(),
+    );
+  }
+}
+
+/// 节拍精度实时显示 — 漂移偏差(ms)
+class _DriftDisplay extends ConsumerWidget {
+  const _DriftDisplay();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(metronomeProvider);
+    final drift = state.driftMs;
+    final isRunning = state.status == EngineStatus.running;
+    final theme = Theme.of(context);
+
+    if (drift == null) return const SizedBox(height: 18);
+
+    final absDrift = drift.abs();
+    final color = absDrift < 5
+        ? Colors.green
+        : absDrift < 10
+            ? Colors.orange
+            : Colors.red;
+    final sign = drift >= 0 ? '+' : '';
+
+    return SizedBox(
+      height: 18,
+      child: isRunning
+          ? Text(
+              '时差: ${sign}${drift.toStringAsFixed(1)}ms',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: color,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            )
+          : null,
     );
   }
 }

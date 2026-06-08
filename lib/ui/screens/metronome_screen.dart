@@ -26,6 +26,8 @@ class MetronomeScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
+        top: true,
+        bottom: false,
         child: Column(
           children: [
             const TimeSignatureBar(),
@@ -44,8 +46,8 @@ class MetronomeScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             const BeatIndicator(),
             const _DriftDisplay(),
-            const Spacer(flex: 1),
             const ControlButtons(),
+            SizedBox(height: MediaQuery.of(context).padding.bottom),
           ],
         ),
       ),

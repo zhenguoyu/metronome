@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:soundpool/soundpool.dart';
 import 'package:metronome/models/beat_accent.dart';
@@ -33,7 +34,7 @@ class AudioEngine {
       _initialized = true;
     } catch (e) {
       _initialized = false;
-      // 音频加载失败不抛异常，允许静音模式继续
+      debugPrint('AudioEngine: failed to load sounds: $e');
     }
   }
 

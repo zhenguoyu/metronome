@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:metronome/state/metronome_notifier.dart';
 
-/// BPM 滑杆 + 微调按钮
+/// BPM 极简滑杆 + 微调
 class BpmSlider extends ConsumerWidget {
   const BpmSlider({super.key});
 
@@ -18,37 +18,33 @@ class BpmSlider extends ConsumerWidget {
       children: [
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
+            trackHeight: 1.5,
             activeTrackColor: theme.colorScheme.primary,
-            inactiveTrackColor: theme.colorScheme.surfaceVariant,
+            inactiveTrackColor: theme.colorScheme.outline,
             thumbColor: theme.colorScheme.primary,
-            overlayColor: theme.colorScheme.primary.withOpacity(0.1),
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+            overlayColor: theme.colorScheme.primary.withOpacity(0.08),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 20),
           ),
           child: Slider(
             min: 20,
             max: 300,
             divisions: 280,
             value: bpm.toDouble(),
-            onChanged: (value) => notifier.setBpm(value.round()),
+            onChanged: (v) => notifier.setBpm(v.round()),
           ),
         ),
-        // 微调按钮行
+        const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _BpmButton(label: '-5', onTap: () => notifier.setBpm(bpm - 5)),
-            const SizedBox(width: 8),
-            _BpmButton(label: '-1', onTap: () => notifier.setBpm(bpm - 1)),
+            _Btn('-5', () => notifier.setBpm(bpm - 5)),
+            const SizedBox(width: 6),
+            _Btn('-1', () => notifier.setBpm(bpm - 1)),
             const SizedBox(width: 16),
-            Text(
-              '$bpm',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(width: 16),
-            _BpmButton(label: '+1', onTap: () => notifier.setBpm(bpm + 1)),
-            const SizedBox(width: 8),
-            _BpmButton(label: '+5', onTap: () => notifier.setBpm(bpm + 5)),
+            _Btn('+1', () => notifier.setBpm(bpm + 1)),
+            const SizedBox(width: 6),
+            _Btn('+5', () => notifier.setBpm(bpm + 5)),
           ],
         ),
       ],
@@ -56,26 +52,28 @@ class BpmSlider extends ConsumerWidget {
   }
 }
 
-class _BpmButton extends StatelessWidget {
+class _Btn extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
-
-  const _BpmButton({required this.label, required this.onTap});
+  const _Btn(this.label, this.onTap);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
-      color: theme.colorScheme.surfaceVariant,
-      borderRadius: BorderRadius.circular(8),
+      color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.colorScheme.outline),
+            borderRadius: BorderRadius.circular(6),
+          ),
           child: Text(
             label,
-            style: theme.textTheme.labelLarge?.copyWith(
+            style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),

@@ -9,7 +9,6 @@ import 'package:metronome/ui/widgets/control_buttons.dart';
 import 'package:metronome/ui/widgets/time_signature_bar.dart';
 import 'package:metronome/state/metronome_notifier.dart';
 
-/// 主节拍器页面 — 传统仪表盘布局
 class MetronomeScreen extends ConsumerWidget {
   const MetronomeScreen({super.key});
 
@@ -17,7 +16,7 @@ class MetronomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('古筝节拍器'),
+        title: const Text('节拍器'),
         centerTitle: true,
         actions: [
           IconButton(
@@ -30,22 +29,22 @@ class MetronomeScreen extends ConsumerWidget {
         child: Column(
           children: [
             const TimeSignatureBar(),
-            const Spacer(),
+            const SizedBox(height: 8),
             const Expanded(
-              flex: 3,
+              flex: 10,
               child: Center(child: BeatCircle()),
             ),
-            const Spacer(),
-            const BpmDisplay(),
             const SizedBox(height: 8),
+            const BpmDisplay(),
+            const SizedBox(height: 12),
             const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 32),
+              padding: EdgeInsets.symmetric(horizontal: 48),
               child: BpmSlider(),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             const BeatIndicator(),
-            const SizedBox(height: 4),
             const _DriftDisplay(),
+            const Spacer(flex: 1),
             const ControlButtons(),
           ],
         ),
@@ -56,12 +55,12 @@ class MetronomeScreen extends ConsumerWidget {
   void _showSettings(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      builder: (context) => _SettingsSheet(),
+      builder: (_) => const _SettingsSheet(),
     );
   }
 }
 
-/// 节拍精度实时显示 — 漂移偏差(ms)
+/// 精度显示
 class _DriftDisplay extends ConsumerWidget {
   const _DriftDisplay();
 
@@ -69,60 +68,120 @@ class _DriftDisplay extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(metronomeProvider);
     final drift = state.driftMs;
-    final isRunning = state.status == EngineStatus.running;
+    if (drift == null) return const SizedBox(height: 20);
     final theme = Theme.of(context);
-
-    if (drift == null) return const SizedBox(height: 18);
-
-    final absDrift = drift.abs();
-    final color = absDrift < 5
-        ? Colors.green
-        : absDrift < 10
-            ? Colors.orange
-            : Colors.red;
+    final abs = drift.abs();
+    final color = abs < 5
+        ? theme.colorScheme.primary
+        : abs < 10
+            ? const Color(0xFFC9A060)
+            : const Color(0xFFD9856B);
     final sign = drift >= 0 ? '+' : '';
 
-    return SizedBox(
-      height: 18,
-      child: isRunning
-          ? Text(
-              '时差: ${sign}${drift.toStringAsFixed(1)}ms',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: color,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            )
-          : null,
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Opacity(
+        opacity: state.status == EngineStatus.running ? 0.6 : 0.0,
+        child: Text(
+          '$sign${drift.toStringAsFixed(1)} ms',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
     );
   }
 }
 
+/// 设置面板
 class _SettingsSheet extends ConsumerWidget {
+  const _SettingsSheet();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(metronomeProvider);
     final notifier = ref.read(metronomeProvider.notifier);
     final theme = Theme.of(context);
 
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 32, height: 4,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.outline,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text('设置',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 8),
+            _SettingRow(
+              label: '闪光灯闪烁',
+              subtitle: '强拍时闪烁屏幕',
+              value: state.config.flashEnabled,
+              onChanged: notifier.setFlash,
+            ),
+            _SettingRow(
+              label: '震动提示',
+              subtitle: '强拍时震动',
+              value: state.config.vibrateEnabled,
+              onChanged: notifier.setVibrate,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingRow extends StatelessWidget {
+  final String label;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  const _SettingRow({
+    required this.label,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
         children: [
-          Text('设置', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 16),
-          SwitchListTile(
-            title: const Text('闪光灯闪烁'),
-            subtitle: const Text('强拍时闪烁屏幕'),
-            value: state.config.flashEnabled,
-            onChanged: (v) => notifier.setFlash(v),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                Text(subtitle, style: theme.textTheme.labelSmall),
+              ],
+            ),
           ),
-          SwitchListTile(
-            title: const Text('震动提示'),
-            subtitle: const Text('强拍时震动'),
-            value: state.config.vibrateEnabled,
-            onChanged: (v) => notifier.setVibrate(v),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeColor: theme.colorScheme.primary,
           ),
         ],
       ),

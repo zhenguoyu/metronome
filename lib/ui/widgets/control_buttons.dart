@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:metronome/models/engine_status.dart';
 import 'package:metronome/state/metronome_notifier.dart';
 
-/// 控制按钮组 — 播放/暂停/停止
+/// 播放/暂停 — 极简外圈按钮
 class ControlButtons extends ConsumerWidget {
   const ControlButtons({super.key});
 
@@ -12,51 +12,31 @@ class ControlButtons extends ConsumerWidget {
     final state = ref.watch(metronomeProvider);
     final notifier = ref.read(metronomeProvider.notifier);
     final theme = Theme.of(context);
-    final isPlaying = state.status == EngineStatus.running;
+    final playing = state.status == EngineStatus.running;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _PlayButton(
-            icon: isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            onTap: () => notifier.toggle(),
-            theme: theme,
+      padding: const EdgeInsets.only(top: 32, bottom: 16),
+      child: GestureDetector(
+        onTap: () => notifier.toggle(),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: playing
+                  ? theme.colorScheme.primary.withOpacity(0.5)
+                  : theme.colorScheme.onSurface.withOpacity(0.3),
+              width: 1,
+            ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PlayButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  final ThemeData theme;
-
-  const _PlayButton({
-    required this.icon,
-    required this.onTap,
-    required this.theme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: theme.colorScheme.primary,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Container(
-          width: 80,
-          height: 80,
-          alignment: Alignment.center,
           child: Icon(
-            icon,
-            size: 40,
-            color: theme.colorScheme.onPrimary,
+            playing ? Icons.pause : Icons.play_arrow_rounded,
+            size: 32,
+            color: playing
+                ? theme.colorScheme.primary
+                : theme.colorScheme.onSurface.withOpacity(0.6),
           ),
         ),
       ),

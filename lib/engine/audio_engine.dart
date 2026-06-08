@@ -5,10 +5,9 @@ import 'package:metronome/models/beat_accent.dart';
 
 /// 音频引擎 — 封装 Soundpool 的音色播放
 ///
-/// 职责：
-/// - 预加载强拍/弱拍/次强拍 WAV 到内存
-/// - 根据 BeatAccent 触发对应音色
-/// - 音量分级管理
+/// 音量差异已内置于 WAV 文件振幅中：
+///   strong=100%, subStrong=75%, weak=55%
+/// 播放时不再单独设置音量（25ms 短音来不及异步调整）
 class AudioEngine {
   Soundpool? _pool;
   bool _initialized = false;
@@ -38,16 +37,12 @@ class AudioEngine {
     }
   }
 
-  /// 播放一次拍点音（非阻塞）
-  void playTick(BeatAccent accent, {double volume = 1.0}) {
+  /// 播放一次拍点音（非阻塞，音量由 WAV 文件振幅决定）
+  void playTick(BeatAccent accent) {
     if (!_initialized || _pool == null) return;
     final soundId = _soundIds[accent];
     if (soundId != null) {
-      _pool!.play(soundId).then((streamId) {
-        if (streamId > 0) {
-          _pool!.setVolume(streamId: streamId, volume: volume);
-        }
-      });
+      _pool!.play(soundId);
     }
   }
 

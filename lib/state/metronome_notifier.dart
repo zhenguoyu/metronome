@@ -41,8 +41,7 @@ class MetronomeNotifier extends StateNotifier<MetronomeState> {
   }
 
   void _onTick(int beatIndex, BeatAccent accent) {
-    final volume = state.config.volumeFor(accent);
-    _audioEngine.playTick(accent, volume: volume);
+    _audioEngine.playTick(accent);
     state = state.copyWith(currentBeat: beatIndex);
   }
 

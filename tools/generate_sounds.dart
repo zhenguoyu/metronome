@@ -24,9 +24,8 @@ void writeClick(String path, {
     final t = i / sampleRate;
     final progress = t / durationSec; // 0.0 → 1.0
 
-    // 指数衰减包络 — 产生自然的打击音尾音
-    // decayRate=8 意味着到持续时长结束时衰减到 exp(-8)≈0.03%
-    const decayRate = 6.0;
+    // 指数衰减包络 — decayRate=4 让更多能量分布到后半段，响度更高
+    const decayRate = 4.0;
     final envelope = exp(-decayRate * progress);
 
     // 频率滑降：从初始频率滑到终止频率
@@ -71,28 +70,28 @@ void writeClick(String path, {
 }
 
 void main() {
-  // 强拍"嘀" — 高而尖锐，频降小、保持清脆感
+  // 强拍"嘀" — 100% 满幅，声音最响
   writeClick('assets/sounds/strong_tick.wav',
     freq: 1200,
     freqEnd: 1000,
-    durationSec: 0.025,
-    peakAmp: 0.9,
+    durationSec: 0.030,
+    peakAmp: 1.0,
   );
 
-  // 弱拍"嗒" — 低而柔和
+  // 弱拍"嗒" — 55% 振幅，比强拍明显柔和
   writeClick('assets/sounds/weak_tick.wav',
     freq: 800,
     freqEnd: 600,
-    durationSec: 0.025,
-    peakAmp: 0.7,
+    durationSec: 0.030,
+    peakAmp: 0.55,
   );
 
-  // 次强拍 — 介于嘀嗒之间
+  // 次强拍 — 75% 振幅，介于之间
   writeClick('assets/sounds/sub_strong_tick.wav',
     freq: 1000,
     freqEnd: 800,
-    durationSec: 0.025,
-    peakAmp: 0.8,
+    durationSec: 0.030,
+    peakAmp: 0.75,
   );
 
   print('Done: 3 click sounds (嘀/嗒) generated in assets/sounds/');

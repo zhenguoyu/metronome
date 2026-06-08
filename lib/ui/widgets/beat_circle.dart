@@ -89,7 +89,7 @@ class _BeatCircleState extends ConsumerState<BeatCircle>
               glowOpacity: glowOpacity,
               dotOpacity: dotOpacity,
               accentColor: theme.colorScheme.primary,
-              inactiveColor: theme.colorScheme.surfaceVariant,
+              inactiveColor: theme.colorScheme.outline,
               outlineColor: theme.colorScheme.outline,
             ),
             size: const Size(240, 240),

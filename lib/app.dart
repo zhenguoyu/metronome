@@ -15,21 +15,21 @@ class MetronomeApp extends StatelessWidget {
   }
 
   ThemeData _buildTheme() {
-    // 从 dark scheme 派生，用 copyWith 覆盖关键颜色
-    final base = ThemeData.dark(useMaterial3: true);
+    // 宣纸素雅 — 暖米白色系
+    final base = ThemeData.light(useMaterial3: true);
     final scheme = base.colorScheme.copyWith(
-      primary: const Color(0xFFC9A87C),
-      onPrimary: const Color(0xFF1C1B1A),
-      secondary: const Color(0xFFB89B72),
-      onSecondary: const Color(0xFF1C1B1A),
-      surface: const Color(0xFF1C1B1A),
-      onSurface: const Color(0xFFE8E0D5),
-      surfaceVariant: const Color(0xFF2E2B28),
-      onSurfaceVariant: const Color(0xFF9B958A),
-      outline: const Color(0xFF3A3632),
-      outlineVariant: const Color(0xFF252423),
+      primary: const Color(0xFFB8936E),       // 古铜金（略深，适应浅底）
+      onPrimary: const Color(0xFFFFFFFF),
+      secondary: const Color(0xFFC9A87C),
+      onSecondary: const Color(0xFFFFFFFF),
+      surface: const Color(0xFFFAF7F2),       // 宣纸暖白 — 主背景
+      onSurface: const Color(0xFF2C2824),     // 深棕 — 主文字
+      surfaceVariant: const Color(0xFFF0ECE4),// 略深米色 — 卡片
+      onSurfaceVariant: const Color(0xFF8B8478),
+      outline: const Color(0xFFD4CEC4),       // 浅暖灰 — 边框
+      outlineVariant: const Color(0xFFE8E3DA),
       error: const Color(0xFFD9856B),
-      onError: const Color(0xFF1C1B1A),
+      onError: const Color(0xFFFFFFFF),
     );
 
     return ThemeData(
@@ -63,11 +63,6 @@ class MetronomeApp extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         backgroundColor: Colors.transparent,
-        titleTextStyle: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w400,
-          letterSpacing: 3,
-        ),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: scheme.surfaceVariant,

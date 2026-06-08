@@ -2,12 +2,12 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-/// 生成清脆打击音 — 纯正弦 + 瞬态噪声 + 极快衰减
+/// 生成清脆打击音 — 纯正弦 + 瞬态噪声 + 适度衰减
 ///
-/// 设计目标：干脆利落、清晰可辨、满幅响度
+/// 设计目标：干脆利落但不过于短促，RMS 能量充足 = 响度最大化
 void writeClick(String path, {
   required double freq,
-  double durationSec = 0.022,
+  double durationSec = 0.030,
   double peakAmp = 1.0,
 }) {
   const sampleRate = 44100;
@@ -19,16 +19,18 @@ void writeClick(String path, {
     final t = i / sampleRate;
     final progress = t / durationSec;
 
-    // 极快衰减 — 95% 能量集中在前 10ms，清脆干脆
-    final envelope = exp(-12.0 * progress);
+    // 两段式包络：前 15% 保持峰值不衰减 → 最大化 RMS → 消除 setVolume 异步失效的影响
+    final envelope = progress < 0.15
+        ? 1.0                                          // 平台保持峰值
+        : exp(-5.0 * (progress - 0.15));              // 之后指数衰减
 
     // 纯正弦波，干净无失真
     final phase = 2 * pi * freq * t;
     final tone = sin(phase);
 
-    // 极短噪声瞬态 (仅前 5%) — 模拟打击"咔"声
-    final noiseAmt = (1.0 - progress / 0.05).clamp(0.0, 1.0);
-    final noise = (rng.nextDouble() - 0.5) * 2.0 * noiseAmt * 0.25;
+    // 噪声瞬态 (前 8%) — 模拟打击"咔"声
+    final noiseAmt = (1.0 - progress / 0.08).clamp(0.0, 1.0);
+    final noise = (rng.nextDouble() - 0.5) * 2.0 * noiseAmt * 0.22;
 
     final sample = (tone + noise) * envelope * peakAmp;
     data[i] = (sample * 32767).clamp(-32767, 32767).round();
@@ -59,17 +61,17 @@ void writeClick(String path, {
 }
 
 void main() {
-  // 强拍"嘀" — 高频、清脆、满幅
+  // 强拍"嘀" — 高频穿透 + 满幅 + 峰值平台 → 最大响度
   writeClick('assets/sounds/strong_tick.wav',
-    freq: 1500, durationSec: 0.022, peakAmp: 1.0,
+    freq: 1400, peakAmp: 1.0,
   );
-  // 弱拍"嗒" — 稍低、柔和
+  // 弱拍"嗒" — 稍低频率 + 柔和音量
   writeClick('assets/sounds/weak_tick.wav',
-    freq: 900, durationSec: 0.022, peakAmp: 0.50,
+    freq: 850, peakAmp: 0.50,
   );
   // 次强拍
   writeClick('assets/sounds/sub_strong_tick.wav',
-    freq: 1200, durationSec: 0.022, peakAmp: 0.72,
+    freq: 1100, peakAmp: 0.72,
   );
   print('Done: crisp, clean clicks at 100% amplitude');
 }

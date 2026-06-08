@@ -87,11 +87,12 @@ class MetronomeNotifier extends StateNotifier<MetronomeState> {
     state = state.copyWith(config: state.config.copyWith(bpm: clamped));
   }
 
-  /// 切换拍号
+  /// 切换拍号（引擎 running 时不允许，state 从引擎同步实际值）
   void setSignature(TimeSignature signature) {
     _beatEngine.setSignature(signature);
+    // 从引擎读取实际拍号（引擎在 running 时会忽略切换，保持旧值）
     state = state.copyWith(
-      config: state.config.copyWith(signature: signature),
+      config: state.config.copyWith(signature: _beatEngine.signature),
       currentBeat: 0,
     );
   }

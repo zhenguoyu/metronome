@@ -81,9 +81,9 @@ class BeatEngine {
     _scheduler.updateInterval(_beatInterval);
   }
 
-  /// 切换拍号（仅 idle 状态允许）
+  /// 切换拍号（仅 idle/paused 状态允许，running 时不允许）
   void setSignature(TimeSignature signature) {
-    if (_status != EngineStatus.idle) return;
+    if (_status == EngineStatus.running) return;
     _signature = signature;
     _currentBeat = 0;
   }

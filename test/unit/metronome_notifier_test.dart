@@ -70,6 +70,7 @@ void main() {
     });
 
     test('setSignature updates signature', () {
+      when(() => mockBeat.signature).thenReturn(TimeSignature.common24);
       notifier.setSignature(TimeSignature.common24);
       verify(() => mockBeat.setSignature(TimeSignature.common24)).called(1);
       expect(notifier.state.config.signature, TimeSignature.common24);

@@ -129,6 +129,13 @@ void main() {
       expect(engine.signature, TimeSignature.common24);
     });
 
+    test('setSignature updates signature when paused', () {
+      engine.start();
+      engine.pause();
+      engine.setSignature(TimeSignature.common24);
+      expect(engine.signature, TimeSignature.common24);
+    });
+
     test('setSignature does nothing when running', () {
       engine.start();
       engine.setSignature(TimeSignature.common24);

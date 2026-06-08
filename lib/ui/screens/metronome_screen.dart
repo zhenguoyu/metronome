@@ -47,7 +47,6 @@ class MetronomeScreen extends ConsumerWidget {
             const BeatIndicator(),
             const _DriftDisplay(),
             const ControlButtons(),
-            SizedBox(height: MediaQuery.of(context).padding.bottom),
           ],
         ),
       ),

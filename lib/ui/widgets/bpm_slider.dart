@@ -2,16 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:metronome/state/metronome_notifier.dart';
 
-/// BPM 极简滑杆 + 微调
+/// BPM 滑杆 — 只在 bpm 变化时重建
 class BpmSlider extends ConsumerWidget {
   const BpmSlider({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(metronomeProvider);
+    final bpm = ref.watch(metronomeProvider.select((s) => s.config.bpm));
     final notifier = ref.read(metronomeProvider.notifier);
     final theme = Theme.of(context);
-    final bpm = state.config.bpm;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -27,9 +26,7 @@ class BpmSlider extends ConsumerWidget {
             overlayShape: const RoundSliderOverlayShape(overlayRadius: 20),
           ),
           child: Slider(
-            min: 20,
-            max: 300,
-            divisions: 280,
+            min: 20, max: 300, divisions: 280,
             value: bpm.toDouble(),
             onChanged: (v) => notifier.setBpm(v.round()),
           ),
@@ -71,8 +68,7 @@ class _Btn extends StatelessWidget {
             border: Border.all(color: theme.colorScheme.outline),
             borderRadius: BorderRadius.circular(6),
           ),
-          child: Text(
-            label,
+          child: Text(label,
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

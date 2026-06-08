@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:metronome/state/metronome_notifier.dart';
 
-/// BPM 极简数字 — 大号、低字重
+/// BPM 静态数字 — 只在速度改变时重建，不会随节拍闪烁
 class BpmDisplay extends ConsumerWidget {
   const BpmDisplay({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bpm = ref.watch(metronomeProvider).config.bpm;
+    // select: 只监听 bpm，ignore 节拍变化
+    final bpm = ref.watch(metronomeProvider.select((s) => s.config.bpm));
     final theme = Theme.of(context);
 
     return Row(

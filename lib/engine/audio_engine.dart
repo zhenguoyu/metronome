@@ -37,12 +37,20 @@ class AudioEngine {
     }
   }
 
-  /// 播放一次拍点音（非阻塞，音量由 WAV 文件振幅决定）
+  /// 播放一次拍点音（非阻塞）
+  /// 强拍双发：2ms 后再次触发，叠加增强音量
   void playTick(BeatAccent accent) {
     if (!_initialized || _pool == null) return;
     final soundId = _soundIds[accent];
-    if (soundId != null) {
-      _pool!.play(soundId);
+    if (soundId == null) return;
+    _pool!.play(soundId);
+    // 强拍第二次触发（2ms 延迟 = 双音叠加）
+    if (accent == BeatAccent.strong) {
+      Future.delayed(const Duration(milliseconds: 2), () {
+        if (_initialized && _pool != null) {
+          _pool!.play(soundId);
+        }
+      });
     }
   }
 

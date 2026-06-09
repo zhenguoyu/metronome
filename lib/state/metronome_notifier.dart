@@ -41,7 +41,8 @@ class MetronomeNotifier extends StateNotifier<MetronomeState> {
   }
 
   void _onTick(int beatIndex, BeatAccent accent) {
-    _audioEngine.playTick(accent);
+    final volume = state.config.volumeFor(accent);
+    _audioEngine.playTick(accent, volume: volume);
     state = state.copyWith(currentBeat: beatIndex);
   }
 
@@ -104,5 +105,12 @@ class MetronomeNotifier extends StateNotifier<MetronomeState> {
   /// 启用/禁用震动
   void setVibrate(bool enabled) {
     state = state.copyWith(config: state.config.copyWith(vibrateEnabled: enabled));
+  }
+
+  /// 设置全局音量乘数（0.0–3.0）
+  void setMasterVolume(double v) {
+    state = state.copyWith(
+      config: state.config.copyWith(masterVolume: v.clamp(0.0, 3.0)),
+    );
   }
 }

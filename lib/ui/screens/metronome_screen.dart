@@ -152,6 +152,7 @@ class _SettingsSheet extends ConsumerWidget {
             Slider(
               min: 0.0,
               max: 3.0,
+              divisions: 300,
               value: state.config.masterVolume,
               onChanged: notifier.setMasterVolume,
               activeColor: theme.colorScheme.primary,

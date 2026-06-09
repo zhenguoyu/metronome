@@ -75,5 +75,20 @@ void main() {
       verify(() => mockBeat.setSignature(TimeSignature.common24)).called(1);
       expect(notifier.state.config.signature, TimeSignature.common24);
     });
+
+    test('setMasterVolume clamps below-zero to 0.0', () {
+      notifier.setMasterVolume(-0.5);
+      expect(notifier.state.config.masterVolume, 0.0);
+    });
+
+    test('setMasterVolume clamps above-max to 3.0', () {
+      notifier.setMasterVolume(5.0);
+      expect(notifier.state.config.masterVolume, 3.0);
+    });
+
+    test('setMasterVolume accepts valid value within range', () {
+      notifier.setMasterVolume(2.0);
+      expect(notifier.state.config.masterVolume, 2.0);
+    });
   });
 }

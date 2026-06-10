@@ -2,46 +2,48 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-/// 生成传统节拍器风格的短促滴答声。
+/// 生成木鱼 / 木块风格的短促敲击声。
 ///
-/// 目标：比最初版本更响，但保持“滴 / 答”的机械节拍器质感，避免刺耳尖叫。
+/// 目标：像“笃 / 哒”的木质敲击，而不是电子哔声。
 /// 做法：
-/// - 主音仍是干净的短正弦/少量二次谐波
-/// - 很短的噪声瞬态模拟机械起音
-/// - 峰值归一化到 16-bit 满幅，提升手机播放音量
-/// - 不使用高阶谐波和强削波，避免“老鼠叫”
-void writeClick(String path, {
-  required double freq,
-  double freqEnd = 0,
-  double durationSec = 0.03,
-  double noiseLevel = 0.10,
-  double harmonic2 = 0.18,
+/// - 使用两三个较低的共振频率，模拟木腔体
+/// - 很短的噪声瞬态模拟敲击起音
+/// - 快速衰减，尾音略短
+/// - 最后峰值归一化到接近满幅，保证手机外放尽量响
+void writeWoodblock(String path, {
+  required double bodyFreq,
+  required double knockFreq,
+  double durationSec = 0.045,
+  double noiseLevel = 0.18,
+  double brightness = 0.12,
 }) {
   const sampleRate = 44100;
   final numSamples = (sampleRate * durationSec).toInt();
   final raw = List<double>.filled(numSamples, 0.0);
-  final rng = Random(path.hashCode); // 确定性噪声
+  final rng = Random(path.hashCode);
 
   var maxAbs = 0.0;
   for (int i = 0; i < numSamples; i++) {
     final t = i / sampleRate;
     final progress = t / durationSec;
 
-    // 传统节拍器是很短的“敲击”，快速衰减但保留一点自然尾音。
-    final envelope = exp(-8.5 * progress);
+    // 木鱼感：主体快速衰减，但比纯 click 多一点“木腔”尾音。
+    final bodyEnvelope = exp(-10.0 * progress);
+    final knockEnvelope = exp(-26.0 * progress);
 
-    final currentFreq = freqEnd > 0
-        ? freq + (freqEnd - freq) * progress
-        : freq;
-    final phase = 2 * pi * currentFreq * t;
+    final body =
+        sin(2 * pi * bodyFreq * t) * 0.95 +
+        sin(2 * pi * bodyFreq * 1.47 * t) * 0.35 +
+        sin(2 * pi * bodyFreq * 2.18 * t) * brightness;
 
-    final tone = sin(phase) + sin(phase * 2.0) * harmonic2;
+    // 更硬的一下“笃”的起音。
+    final knock = sin(2 * pi * knockFreq * t) * knockEnvelope * 0.65;
 
-    // 前 3ms 轻微噪声起音，让它像机械敲击，而不是纯哔声。
-    final transient = (1.0 - t / 0.003).clamp(0.0, 1.0);
+    // 前 2.5ms 少量噪声，让声音像敲击木头，而不是纯音。
+    final transient = (1.0 - t / 0.0025).clamp(0.0, 1.0);
     final noise = (rng.nextDouble() * 2.0 - 1.0) * transient * noiseLevel;
 
-    final sample = (tone + noise) * envelope;
+    final sample = body * bodyEnvelope + knock + noise;
     raw[i] = sample;
     maxAbs = max(maxAbs, sample.abs());
   }
@@ -54,21 +56,17 @@ void writeClick(String path, {
   }
 
   final bytes = ByteData(44 + numSamples * 2);
-  // RIFF header "RIFF"
   bytes.setUint8(0, 0x52); bytes.setUint8(1, 0x49); bytes.setUint8(2, 0x46); bytes.setUint8(3, 0x46);
   bytes.setUint32(4, 36 + numSamples * 2, Endian.little);
-  // "WAVE"
   bytes.setUint8(8, 0x57); bytes.setUint8(9, 0x41); bytes.setUint8(10, 0x56); bytes.setUint8(11, 0x45);
-  // fmt chunk "fmt "
   bytes.setUint8(12, 0x66); bytes.setUint8(13, 0x6d); bytes.setUint8(14, 0x74); bytes.setUint8(15, 0x20);
   bytes.setUint32(16, 16, Endian.little);
-  bytes.setUint16(20, 1, Endian.little);         // PCM
-  bytes.setUint16(22, 1, Endian.little);         // mono
+  bytes.setUint16(20, 1, Endian.little);
+  bytes.setUint16(22, 1, Endian.little);
   bytes.setUint32(24, sampleRate, Endian.little);
   bytes.setUint32(28, sampleRate * 2, Endian.little);
-  bytes.setUint16(32, 2, Endian.little);         // block align
-  bytes.setUint16(34, 16, Endian.little);        // bits per sample
-  // data chunk "data"
+  bytes.setUint16(32, 2, Endian.little);
+  bytes.setUint16(34, 16, Endian.little);
   bytes.setUint8(36, 0x64); bytes.setUint8(37, 0x61); bytes.setUint8(38, 0x74); bytes.setUint8(39, 0x61);
   bytes.setUint32(40, numSamples * 2, Endian.little);
   for (int i = 0; i < numSamples; i++) {
@@ -78,32 +76,32 @@ void writeClick(String path, {
 }
 
 void main() {
-  // 强拍“滴”：清脆但不尖叫。
-  writeClick('assets/sounds/strong_tick.wav',
-    freq: 1250,
-    freqEnd: 950,
-    durationSec: 0.032,
-    noiseLevel: 0.12,
-    harmonic2: 0.16,
+  // 强拍：偏高一点的木鱼“笃”，清楚但不尖。
+  writeWoodblock('assets/sounds/strong_tick.wav',
+    bodyFreq: 760,
+    knockFreq: 1350,
+    durationSec: 0.050,
+    noiseLevel: 0.20,
+    brightness: 0.16,
   );
 
-  // 弱拍“答”：更低、更木质。
-  writeClick('assets/sounds/weak_tick.wav',
-    freq: 760,
-    freqEnd: 560,
-    durationSec: 0.028,
-    noiseLevel: 0.10,
-    harmonic2: 0.12,
+  // 弱拍：低一点、更厚的“哒”。
+  writeWoodblock('assets/sounds/weak_tick.wav',
+    bodyFreq: 520,
+    knockFreq: 980,
+    durationSec: 0.044,
+    noiseLevel: 0.16,
+    brightness: 0.09,
   );
 
-  // 次强拍：介于两者之间。
-  writeClick('assets/sounds/sub_strong_tick.wav',
-    freq: 980,
-    freqEnd: 760,
-    durationSec: 0.030,
-    noiseLevel: 0.11,
-    harmonic2: 0.14,
+  // 次强拍：介于强/弱之间。
+  writeWoodblock('assets/sounds/sub_strong_tick.wav',
+    bodyFreq: 640,
+    knockFreq: 1160,
+    durationSec: 0.047,
+    noiseLevel: 0.18,
+    brightness: 0.12,
   );
 
-  print('Done: 3 traditional metronome click sounds generated in assets/sounds/');
+  print('Done: 3 woodblock click sounds generated in assets/sounds/');
 }

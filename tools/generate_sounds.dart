@@ -2,58 +2,54 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-double softClip(double x) {
-  final e = exp(2 * x);
-  return (e - 1) / (e + 1);
-}
-
-/// 生成高响度短促打击音（电子节拍器 click）
+/// 生成传统节拍器风格的短促滴答声。
 ///
-/// 目标不是“干净正弦”，而是在手机扬声器上尽可能响、清楚、穿透：
-/// - 多谐波叠加提升中高频能量
-/// - 短噪声瞬态制造清晰起音
-/// - tanh 饱和 + brick-wall 限幅提升 RMS 响度
-/// - 所有非静默拍最终都顶到 16-bit PCM 满幅附近
+/// 目标：比最初版本更响，但保持“滴 / 答”的机械节拍器质感，避免刺耳尖叫。
+/// 做法：
+/// - 主音仍是干净的短正弦/少量二次谐波
+/// - 很短的噪声瞬态模拟机械起音
+/// - 峰值归一化到 16-bit 满幅，提升手机播放音量
+/// - 不使用高阶谐波和强削波，避免“老鼠叫”
 void writeClick(String path, {
   required double freq,
   double freqEnd = 0,
-  double durationSec = 0.035,
-  double drive = 4.0,
+  double durationSec = 0.03,
+  double noiseLevel = 0.10,
+  double harmonic2 = 0.18,
 }) {
   const sampleRate = 44100;
   final numSamples = (sampleRate * durationSec).toInt();
-  final data = Int16List(numSamples);
+  final raw = List<double>.filled(numSamples, 0.0);
   final rng = Random(path.hashCode); // 确定性噪声
 
+  var maxAbs = 0.0;
   for (int i = 0; i < numSamples; i++) {
     final t = i / sampleRate;
     final progress = t / durationSec;
 
-    // 前 12ms 保持很高能量，后面快速衰减。比纯指数衰减 RMS 更高。
-    final hold = progress < 0.35 ? 1.0 : exp(-14.0 * (progress - 0.35));
-    final clickEnvelope = hold.clamp(0.0, 1.0);
+    // 传统节拍器是很短的“敲击”，快速衰减但保留一点自然尾音。
+    final envelope = exp(-8.5 * progress);
 
     final currentFreq = freqEnd > 0
         ? freq + (freqEnd - freq) * progress
         : freq;
     final phase = 2 * pi * currentFreq * t;
 
-    // 多谐波：手机小喇叭对中高频更敏感，谐波能显著增加感知响度。
-    final tone =
-        sin(phase) * 1.00 +
-        sin(phase * 2.0) * 0.55 +
-        sin(phase * 3.0) * 0.32 +
-        sin(phase * 5.0) * 0.18;
+    final tone = sin(phase) + sin(phase * 2.0) * harmonic2;
 
-    // 起音噪声：前 4ms 的咔哒声，帮助在嘈杂环境中被听见。
-    final transient = (1.0 - t / 0.004).clamp(0.0, 1.0);
-    final noise = (rng.nextDouble() * 2.0 - 1.0) * transient * 0.9;
+    // 前 3ms 轻微噪声起音，让它像机械敲击，而不是纯哔声。
+    final transient = (1.0 - t / 0.003).clamp(0.0, 1.0);
+    final noise = (rng.nextDouble() * 2.0 - 1.0) * transient * noiseLevel;
 
-    // 饱和失真 + 硬限幅：把峰值压住，同时提高平均能量（RMS）。
-    final driven = (tone + noise) * clickEnvelope * drive;
-    final saturated = softClip(driven);
-    final sample = saturated.clamp(-1.0, 1.0);
+    final sample = (tone + noise) * envelope;
+    raw[i] = sample;
+    maxAbs = max(maxAbs, sample.abs());
+  }
 
+  final data = Int16List(numSamples);
+  final gain = maxAbs == 0 ? 0.0 : 0.98 / maxAbs;
+  for (int i = 0; i < numSamples; i++) {
+    final sample = (raw[i] * gain).clamp(-0.98, 0.98);
     data[i] = (sample * 32767).round();
   }
 
@@ -82,29 +78,32 @@ void writeClick(String path, {
 }
 
 void main() {
-  // 强拍：高频、强 drive，最穿透。
+  // 强拍“滴”：清脆但不尖叫。
   writeClick('assets/sounds/strong_tick.wav',
-    freq: 1800,
-    freqEnd: 1200,
-    durationSec: 0.04,
-    drive: 5.5,
+    freq: 1250,
+    freqEnd: 950,
+    durationSec: 0.032,
+    noiseLevel: 0.12,
+    harmonic2: 0.16,
   );
 
-  // 弱拍：略低频，但同样满幅高 RMS，保证整体很响。
+  // 弱拍“答”：更低、更木质。
   writeClick('assets/sounds/weak_tick.wav',
-    freq: 1100,
-    freqEnd: 780,
-    durationSec: 0.035,
-    drive: 4.8,
+    freq: 760,
+    freqEnd: 560,
+    durationSec: 0.028,
+    noiseLevel: 0.10,
+    harmonic2: 0.12,
   );
 
-  // 次强拍：介于强/弱之间。
+  // 次强拍：介于两者之间。
   writeClick('assets/sounds/sub_strong_tick.wav',
-    freq: 1450,
-    freqEnd: 1000,
-    durationSec: 0.038,
-    drive: 5.2,
+    freq: 980,
+    freqEnd: 760,
+    durationSec: 0.030,
+    noiseLevel: 0.11,
+    harmonic2: 0.14,
   );
 
-  print('Done: 3 loud clipped click sounds generated in assets/sounds/');
+  print('Done: 3 traditional metronome click sounds generated in assets/sounds/');
 }

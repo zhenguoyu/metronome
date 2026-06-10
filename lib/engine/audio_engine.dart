@@ -21,7 +21,7 @@ class AudioEngine {
   Future<void> init() async {
     if (_initialized) return;
     _pool = Soundpool.fromOptions(
-      options: SoundpoolOptions(streamType: StreamType.music, maxStreams: 8),
+      options: SoundpoolOptions(streamType: StreamType.music),
     );
     try {
       _soundIds[BeatAccent.strong] = await _pool!.load(
@@ -45,15 +45,11 @@ class AudioEngine {
     if (!_initialized || _pool == null) return;
     final soundId = _soundIds[accent];
     if (soundId != null) {
-      // 同时叠加两路相同音源。Android SoundPool 单路音量上限是 1.0，
-      // 叠加多路能在混音阶段提高感知响度，适合节拍器这种极短声音。
-      for (var i = 0; i < 2; i++) {
-        _pool!.play(soundId).then((streamId) {
-          if (streamId > 0) {
-            _pool!.setVolume(streamId: streamId, volume: volume);
-          }
-        });
-      }
+      _pool!.play(soundId).then((streamId) {
+        if (streamId > 0) {
+          _pool!.setVolume(streamId: streamId, volume: volume);
+        }
+      });
     }
   }
 

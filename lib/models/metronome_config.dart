@@ -5,41 +5,33 @@ import 'package:metronome/models/time_signature.dart';
 class MetronomeConfig {
   final TimeSignature signature;
   final int bpm;
-  /// 全局音量乘数，范围 0.0–3.0（1.0=100%，1.5=150%，3.0=300%）
-  final double masterVolume;
   final bool flashEnabled;
   final bool vibrateEnabled;
 
   const MetronomeConfig({
     this.signature = TimeSignature.common44,
     this.bpm = 120,
-    this.masterVolume = 1.5,
     this.flashEnabled = false,
     this.vibrateEnabled = false,
   });
 
-  /// 获取指定强弱属性的最终音量（固定比例 × masterVolume）
+  /// 获取指定强弱属性的播放音量
+  ///
+  /// 所有非静默拍统一用满音量（1.0），强弱区别由 WAV 文件本身的频率/包络体现。
+  /// 这样能让节拍器在嘈杂环境下尽可能响亮。
   double volumeFor(BeatAccent accent) {
-    final ratio = switch (accent) {
-      BeatAccent.strong    => 1.0,
-      BeatAccent.weak      => 0.6,
-      BeatAccent.subStrong => 0.8,
-      BeatAccent.silent    => 0.0,
-    };
-    return ratio * masterVolume;
+    return accent == BeatAccent.silent ? 0.0 : 1.0;
   }
 
   MetronomeConfig copyWith({
     TimeSignature? signature,
     int? bpm,
-    double? masterVolume,
     bool? flashEnabled,
     bool? vibrateEnabled,
   }) {
     return MetronomeConfig(
       signature: signature ?? this.signature,
       bpm: bpm ?? this.bpm,
-      masterVolume: masterVolume ?? this.masterVolume,
       flashEnabled: flashEnabled ?? this.flashEnabled,
       vibrateEnabled: vibrateEnabled ?? this.vibrateEnabled,
     );

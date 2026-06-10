@@ -140,23 +140,6 @@ class _SettingsSheet extends ConsumerWidget {
               value: state.config.vibrateEnabled,
               onChanged: notifier.setVibrate,
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Text('音量', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface)),
-                const Spacer(),
-                Text('${(state.config.masterVolume * 100).round()}%',
-                  style: theme.textTheme.labelSmall),
-              ],
-            ),
-            Slider(
-              min: 0.0,
-              max: 3.0,
-              divisions: 300,
-              value: state.config.masterVolume,
-              onChanged: notifier.setMasterVolume,
-              activeColor: theme.colorScheme.primary,
-            ),
           ],
         ),
       ),

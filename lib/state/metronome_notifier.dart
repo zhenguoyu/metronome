@@ -106,11 +106,4 @@ class MetronomeNotifier extends StateNotifier<MetronomeState> {
   void setVibrate(bool enabled) {
     state = state.copyWith(config: state.config.copyWith(vibrateEnabled: enabled));
   }
-
-  /// 设置全局音量乘数（0.0–3.0）
-  void setMasterVolume(double v) {
-    state = state.copyWith(
-      config: state.config.copyWith(masterVolume: v.clamp(0.0, 3.0)),
-    );
-  }
 }

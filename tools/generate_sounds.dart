@@ -2,18 +2,23 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-/// 生成一个短促的打击音（像节拍器嘀嗒声）
+double softClip(double x) {
+  final e = exp(2 * x);
+  return (e - 1) / (e + 1);
+}
+
+/// 生成高响度短促打击音（电子节拍器 click）
 ///
-/// [path] 输出路径
-/// [freq] 基础频率(Hz)：嘀(高)=1200, 嗒(低)=800
-/// [freqEnd] 终止频率(Hz)：频率滑降制造真实感，嘀保持尖锐，嗒稍微下沉
-/// [durationSec] 总时长(秒)：~0.025s 短促清脆
-/// [peakAmp] 峰值振幅 0.0-1.0
+/// 目标不是“干净正弦”，而是在手机扬声器上尽可能响、清楚、穿透：
+/// - 多谐波叠加提升中高频能量
+/// - 短噪声瞬态制造清晰起音
+/// - tanh 饱和 + brick-wall 限幅提升 RMS 响度
+/// - 所有非静默拍最终都顶到 16-bit PCM 满幅附近
 void writeClick(String path, {
   required double freq,
   double freqEnd = 0,
-  double durationSec = 0.025,
-  double peakAmp = 0.9,
+  double durationSec = 0.035,
+  double drive = 4.0,
 }) {
   const sampleRate = 44100;
   final numSamples = (sampleRate * durationSec).toInt();
@@ -22,28 +27,34 @@ void writeClick(String path, {
 
   for (int i = 0; i < numSamples; i++) {
     final t = i / sampleRate;
-    final progress = t / durationSec; // 0.0 → 1.0
+    final progress = t / durationSec;
 
-    // 指数衰减包络 — 产生自然的打击音尾音
-    // decayRate=8 意味着到持续时长结束时衰减到 exp(-8)≈0.03%
-    const decayRate = 6.0;
-    final envelope = exp(-decayRate * progress);
+    // 前 12ms 保持很高能量，后面快速衰减。比纯指数衰减 RMS 更高。
+    final hold = progress < 0.35 ? 1.0 : exp(-14.0 * (progress - 0.35));
+    final clickEnvelope = hold.clamp(0.0, 1.0);
 
-    // 频率滑降：从初始频率滑到终止频率
     final currentFreq = freqEnd > 0
         ? freq + (freqEnd - freq) * progress
         : freq;
-
-    // 主音：正弦波
     final phase = 2 * pi * currentFreq * t;
-    final tone = sin(phase);
 
-    // 噪声瞬态：仅在开头的 10% 时段加入短促的"咔"声
-    final noiseAmount = (1.0 - progress / 0.10).clamp(0.0, 1.0);
-    final noise = (rng.nextDouble() - 0.5) * 2.0 * noiseAmount * 0.15;
+    // 多谐波：手机小喇叭对中高频更敏感，谐波能显著增加感知响度。
+    final tone =
+        sin(phase) * 1.00 +
+        sin(phase * 2.0) * 0.55 +
+        sin(phase * 3.0) * 0.32 +
+        sin(phase * 5.0) * 0.18;
 
-    final sample = (tone + noise) * envelope * peakAmp;
-    data[i] = (sample * 32767).clamp(-32767, 32767).round();
+    // 起音噪声：前 4ms 的咔哒声，帮助在嘈杂环境中被听见。
+    final transient = (1.0 - t / 0.004).clamp(0.0, 1.0);
+    final noise = (rng.nextDouble() * 2.0 - 1.0) * transient * 0.9;
+
+    // 饱和失真 + 硬限幅：把峰值压住，同时提高平均能量（RMS）。
+    final driven = (tone + noise) * clickEnvelope * drive;
+    final saturated = softClip(driven);
+    final sample = saturated.clamp(-1.0, 1.0);
+
+    data[i] = (sample * 32767).round();
   }
 
   final bytes = ByteData(44 + numSamples * 2);
@@ -71,29 +82,29 @@ void writeClick(String path, {
 }
 
 void main() {
-  // 强拍"嘀" — 高而尖锐，频降小、保持清脆感
+  // 强拍：高频、强 drive，最穿透。
   writeClick('assets/sounds/strong_tick.wav',
-    freq: 1200,
-    freqEnd: 1000,
-    durationSec: 0.025,
-    peakAmp: 1.0,
+    freq: 1800,
+    freqEnd: 1200,
+    durationSec: 0.04,
+    drive: 5.5,
   );
 
-  // 弱拍"嗒" — 低而柔和
+  // 弱拍：略低频，但同样满幅高 RMS，保证整体很响。
   writeClick('assets/sounds/weak_tick.wav',
-    freq: 800,
-    freqEnd: 600,
-    durationSec: 0.025,
-    peakAmp: 1.0,
+    freq: 1100,
+    freqEnd: 780,
+    durationSec: 0.035,
+    drive: 4.8,
   );
 
-  // 次强拍 — 介于嘀嗒之间
+  // 次强拍：介于强/弱之间。
   writeClick('assets/sounds/sub_strong_tick.wav',
-    freq: 1000,
-    freqEnd: 800,
-    durationSec: 0.025,
-    peakAmp: 1.0,
+    freq: 1450,
+    freqEnd: 1000,
+    durationSec: 0.038,
+    drive: 5.2,
   );
 
-  print('Done: 3 click sounds (嘀/嗒) generated in assets/sounds/');
+  print('Done: 3 loud clipped click sounds generated in assets/sounds/');
 }
